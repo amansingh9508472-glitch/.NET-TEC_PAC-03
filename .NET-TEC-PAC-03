@@ -1,0 +1,193 @@
+using System; 
+using System.Collections.Generic; 
+using System.Linq; 
+ 
+namespace ExpenseTrackerApp 
+{ 
+    // --- 1. Expense Model --- 
+    public class Expense 
+    { 
+        public int Id { get; set; } 
+        public string Title { get; set; } = string.Empty; 
+        public decimal Amount { get; set; } 
+        public DateTime Date { get; set; } 
+        public string Category { get; set; } = string.Empty; 
+    } 
+ 
+    // --- 2. Custom Exceptions --- 
+    public class ExpenseNotFoundException : Exception 
+    { 
+        public ExpenseNotFoundException(string message) : base(message) { } 
+    } 
+ 
+    public class InvalidExpenseDataException : Exception 
+    { 
+        public InvalidExpenseDataException(string message) : base(message) { } 
+    } 
+ 
+    // --- 3. Expense Manager Service --- 
+    public class ExpenseManager 
+    { 
+        private readonly List<Expense> _expenses = new(); 
+        private int _idCounter = 1; 
+ 
+        public void AddExpense(string title, decimal amount, string category) 
+        { 
+            if (string.IsNullOrWhiteSpace(title)) 
+                throw new InvalidExpenseDataException("Expense title cannot be 
+empty."); 
+ 
+            if (amount <= 0) 
+                throw new InvalidExpenseDataException("Expense amount must be greater 
+than zero."); 
+ 
+            var expense = new Expense
+ 
+ 
+            { 
+                Id = _idCounter++, 
+                Title = title, 
+                Amount = amount, 
+                Date = DateTime.Now, 
+                Category = category 
+            }; 
+ 
+            _expenses.Add(expense); 
+            Console.WriteLine($"[Success] Expense '{title}' added successfully!"); 
+        } 
+ 
+        public void ViewAllExpenses() 
+        { 
+            if (!_expenses.Any()) 
+            { 
+                Console.WriteLine("[Info] No expenses recorded yet."); 
+                return; 
+            } 
+ 
+            Console.WriteLine(" \n--- Your Expense List ---"); 
+            Console.WriteLine($"{"ID",-5} | {"Title",-15} | {"Amount",-10} | 
+{"Category",-12} | {"Date",-20}"); 
+            Console.WriteLine(new string('-', 70)); 
+ 
+            foreach (var exp in _expenses) 
+            { 
+                Console.WriteLine($"{exp.Id,-5} | {exp.Title,-15} | ${exp.Amount,
+9:F2} | {exp.Category,-12} | {exp.Date,-20:g}"); 
+            } 
+        } 
+ 
+        public void GetTotalExpenses() 
+        { 
+            decimal total = _expenses.Sum(e => e.Amount); 
+            Console.WriteLine($" \n[Summary] Total Expenses: ${total:F2}"); 
+        } 
+ 
+        public void DeleteExpense(int id) 
+        { 
+            var expense = _expenses.FirstOrDefault(e => e.Id == id); 
+             
+            if (expense == null) 
+                throw new ExpenseNotFoundException($"Expense with ID {id} was not 
+found."); 
+ 
+            _expenses.Remove(expense); 
+            Console.WriteLine($"[Success] Expense ID {id} deleted successfully."); 
+        } 
+    } 
+ 
+    // --- 4. Program Execution (UI & Exception Handling Loop) --- 
+    class Program 
+    { 
+        static void Main(string[] args)
+ 
+ 
+        { 
+            ExpenseManager manager = new ExpenseManager(); 
+            bool exit = false; 
+ 
+            while (!exit) 
+            { 
+                Console.WriteLine(" \n=== Expense Tracker Module ==="); 
+                Console.WriteLine("1. Add Expense"); 
+                Console.WriteLine("2. View Expenses"); 
+                Console.WriteLine("3. View Total Spend"); 
+                Console.WriteLine("4. Delete Expense"); 
+                Console.WriteLine("5. Exit"); 
+                Console.Write("Choose an option: "); 
+ 
+                string? choice = Console.ReadLine(); 
+ 
+                try 
+                { 
+                    switch (choice) 
+                    { 
+                        case "1": 
+                            Console.Write("Enter Title: "); 
+                            string title = Console.ReadLine() ?? string.Empty; 
+ 
+                            Console.Write("Enter Amount: "); 
+                            if (!decimal.TryParse(Console.ReadLine(), out decimal 
+amount)) 
+                                throw new FormatException("Invalid number format 
+for amount."); 
+ 
+                            Console.Write("Enter Category (e.g., Food, Travel): "); 
+                            string category = Console.ReadLine() ?? "General"; 
+ 
+                            manager.AddExpense(title, amount, category); 
+                            break; 
+ 
+                        case "2": 
+                            manager.ViewAllExpenses(); 
+                            break; 
+ 
+                        case "3": 
+                            manager.GetTotalExpenses(); 
+                            break; 
+ 
+                        case "4": 
+                            Console.Write("Enter Expense ID to delete: "); 
+                            if (!int.TryParse(Console.ReadLine(), out int id)) 
+                                throw new FormatException("Invalid ID format."); 
+ 
+                            manager.DeleteExpense(id); 
+                            break; 
+ 
+                        case "5": 
+                            exit = true; 
+                            Console.WriteLine("Exiting application. Goodbye!"); 
+ 
+                            break; 
+ 
+                        default: 
+                            Console.WriteLine("[Warning] Invalid option. Please 
+choose between 1 and 5."); 
+                            break; 
+                    } 
+                } 
+                catch (InvalidExpenseDataException ex) 
+                { 
+                    Console.ForegroundColor = ConsoleColor.Red; 
+                    Console.WriteLine($"[Validation Error]: {ex.Message}"); 
+                    Console.ResetColor(); 
+                } 
+                catch (ExpenseNotFoundException ex) 
+                { 
+                    Console.ForegroundColor = ConsoleColor.Yellow; 
+                    Console.WriteLine($"[Not Found]: {ex.Message}"); 
+                    Console.ResetColor(); 
+                } 
+                catch (FormatException ex) 
+                { 
+                    Console.ForegroundColor = ConsoleColor.Red; 
+                    Console.WriteLine($"[Input Error]: {ex.Message}"); 
+                    Console.ResetColor(); 
+                } 
+                catch (Exception ex) 
+                { 
+                    Console.ForegroundColor = ConsoleColor.DarkRed; 
+                    Console.WriteLine($"[Unexpected Error]: {ex.Message}"); 
+                    Console.ResetColor(); 
+                } 
+            } 
+        }
